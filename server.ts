@@ -14,6 +14,7 @@ const BicingApi = require('./apis/bicing-api/index');
 // service that needs a signed-in user, and the gate stays here rather than in
 // the API's own repo.
 const BicingConfigApi = require('./apis/bicing-api/config-api');
+const TmbApi = require('./apis/tmb-api/index');
 
 const Bicing2023App = express.static(__dirname + '/apps/bicing-2023/dist');
 const Bicing2026Dir = __dirname + '/apps/bicing-2026/dist';
@@ -74,6 +75,8 @@ app.use('/staging-bicing/', noIndex, StagingBicing2026App, spaFallback(StagingBi
 app.use('/bicing-2023/', Bicing2023App);
 app.use('/bicing-2021/', Bicing2021App);
 app.use('/slides/', SlidesApp);
+// Public on purpose: it feeds an iPhone widget, which has no session cookie.
+app.use('/tmb/api/', TmbApi);
 
 // Placeholder until the concept-app sub-repo exists (apps/ is gitignored,
 // checked out separately in production like the other apps). This proves
