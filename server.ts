@@ -75,7 +75,8 @@ app.use('/staging-bicing/', noIndex, StagingBicing2026App, spaFallback(StagingBi
 app.use('/bicing-2023/', Bicing2023App);
 app.use('/bicing-2021/', Bicing2021App);
 app.use('/slides/', SlidesApp);
-// Public on purpose: it feeds an iPhone widget, which has no session cookie.
+// No requireAuth: it feeds an iPhone widget, which has no session cookie. The API
+// checks its own key instead (TMB_WIDGET_KEY).
 app.use('/tmb/api/', TmbApi);
 
 // Placeholder until the concept-app sub-repo exists (apps/ is gitignored,

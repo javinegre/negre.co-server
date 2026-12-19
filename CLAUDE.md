@@ -24,7 +24,7 @@ administers the lot.
 /bicing-2023/ -> apps/bicing-2023/dist         (static, React+Vite SPA)
 /bicing-2021/ -> apps/bicing-2021              (Express, older React+CRA app)
 /slides/      -> apps/slides                   (static)
-/tmb/api/     -> apis/tmb-api                  (Express, public, cached proxy to TMB bus arrivals)
+/tmb/api/     -> apis/tmb-api                  (Express, key-gated, cached proxy to TMB bus arrivals)
 /concept-app/ -> placeholder route             (auth-gated, proves SSO end to end)
 /backoffice/  -> backoffice/public/            (admin-only, ADMIN_EMAILS allowlist)
 /             -> apps/home                     (Express, catch-all: /, /des, /cv, 404 handler)
@@ -66,7 +66,8 @@ and still typecheck. A new top-level directory of `.ts` files needs adding to
 `yarn dev` requires a local `.env` (copy `.env.example`) — Better Auth needs
 `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `AUTH_RP_ID`, `AUTH_DB_PATH`, and the
 backoffice needs `ADMIN_EMAILS` (unset means nobody gets in, including you).
-`apis/tmb-api` needs `TMB_APP_ID` and `TMB_APP_KEY`; without them it answers 503
+`apis/tmb-api` needs `TMB_APP_ID`, `TMB_APP_KEY` and `TMB_WIDGET_KEY` (the key the
+widget sends as `Authorization: Bearer`); without them it answers 503
 and everything else runs normally.
 
 ## Process model
