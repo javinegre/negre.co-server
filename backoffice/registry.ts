@@ -92,6 +92,14 @@ export const registry: RegistryEntry[] = [
     kind: 'static',
   },
   {
+    key: 'tmb-api',
+    name: 'tmb-api',
+    dir: 'apis/tmb-api',
+    mounts: ['/tmb/api/'],
+    kind: 'express',
+    note: 'Next buses at two fixed TMB stops, for an iPhone widget.',
+  },
+  {
     key: 'concept-app',
     name: 'concept-app',
     dir: 'apps/concept-app',
