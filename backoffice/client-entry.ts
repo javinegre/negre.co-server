@@ -9,7 +9,7 @@
  * single Express mount: no server-side routes to add per section.
  */
 
-const TABS = ['users', 'apps', 'data', 'process'] as const;
+const TABS = ['users', 'apps', 'data', 'process', 'system'] as const;
 type Tab = (typeof TABS)[number];
 
 function isTab(value: string): value is Tab {
@@ -875,6 +875,227 @@ function followJob(job: DeployJob, row: HTMLElement, button: HTMLButtonElement) 
 el('log-refresh')?.addEventListener('click', () => void loadLogs());
 el('log-lines')?.addEventListener('change', () => void loadLogs());
 
+/* ---- system ---- */
+
+interface Volume {
+  paths: string[];
+  totalBytes: number;
+  usedBytes: number;
+  availableBytes: number;
+  reservedBytes: number;
+}
+
+interface SystemInfo {
+  hostname: string;
+  os: string;
+  kernel: string;
+  arch: string;
+  cpu: { model: string; cores: number; speedMHz: number | null };
+  loadAverage: [number, number, number];
+  uptimeSeconds: number;
+  node: string;
+  memory: { totalBytes: number; usedBytes: number; availableBytes: number; approximate: boolean };
+  swap: { totalBytes: number; usedBytes: number } | null;
+  volumes: Volume[];
+  errors: string[];
+}
+
+/** Binary units, labelled the way df -h and free -h print them. */
+function bytes(n: number): string {
+  const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+  let value = n;
+  let unit = 0;
+  while (value >= 1024 && unit < units.length - 1) {
+    value /= 1024;
+    unit++;
+  }
+  return `${value < 10 && unit > 0 ? value.toFixed(1) : Math.round(value)} ${units[unit]}`;
+}
+
+/**
+ * A usage meter row: name, bar, and the figures in text. The bar's colour
+ * carries severity, so the state is also spelled out as a pill — never colour
+ * alone. Thresholds are the usual ones for a disk: 80% is worth a look, 90% is
+ * where a deploy's `npm ci` starts failing.
+ */
+function meter(
+  label: string,
+  sub: string,
+  used: number,
+  capacity: number,
+  detail: string,
+  // An approximate reading (os.freemem off Linux counts cache as used) would
+  // flag "critical" on any healthy Mac, so it gets a neutral bar and no verdict.
+  approximate = false,
+): HTMLDivElement {
+  const ratio = capacity > 0 ? Math.min(used / capacity, 1) : 0;
+  const pct = Math.round(ratio * 100);
+  const tone = approximate ? 'muted' : ratio >= 0.9 ? 'bad' : ratio >= 0.8 ? 'warn' : 'ok';
+
+  const row = document.createElement('div');
+  row.className = 'meter-row';
+
+  const head = document.createElement('div');
+  head.className = 'meter-head';
+  const name = stacked();
+  const top = document.createElement('span');
+  top.textContent = label;
+  name.append(top);
+  if (sub) {
+    const below = document.createElement('span');
+    below.className = 'path';
+    below.textContent = sub;
+    name.append(below);
+  }
+  const figure = document.createElement('div');
+  figure.className = 'row';
+  const amount = document.createElement('span');
+  amount.className = 'num';
+  amount.textContent = `${pct}% used`;
+  figure.append(amount);
+  if (tone === 'warn' || tone === 'bad') {
+    figure.append(pill(tone === 'bad' ? 'critical' : 'getting full', tone));
+  }
+  head.append(name, figure);
+
+  const bar = document.createElement('div');
+  bar.className = `meter ${tone}`;
+  bar.setAttribute('role', 'meter');
+  bar.setAttribute('aria-label', label);
+  bar.setAttribute('aria-valuemin', '0');
+  bar.setAttribute('aria-valuemax', '100');
+  bar.setAttribute('aria-valuenow', String(pct));
+  const fill = document.createElement('i');
+  fill.style.width = `${ratio * 100}%`;
+  bar.append(fill);
+
+  const foot = document.createElement('span');
+  foot.className = 'hint num';
+  foot.textContent = detail;
+
+  row.append(head, bar, foot);
+  return row;
+}
+
+function renderSpecs(info: SystemInfo) {
+  const box = el('system-specs');
+  if (!box) return;
+
+  const [one, five, fifteen] = info.loadAverage;
+  const cpu = `${info.cpu.cores} \u00d7 ${info.cpu.model}`;
+
+  const specs = document.createElement('div');
+  specs.className = 'stats';
+  specs.append(
+    stat('Host', info.hostname),
+    stat('OS', info.os),
+    stat('Kernel', `${info.kernel} \u00b7 ${info.arch}`),
+    stat('CPU', info.cpu.speedMHz ? `${cpu} @ ${(info.cpu.speedMHz / 1000).toFixed(1)} GHz` : cpu),
+    stat('Memory', bytes(info.memory.totalBytes)),
+    stat('Disk', bytes(info.volumes.reduce((sum, v) => sum + v.totalBytes, 0))),
+  );
+
+  const live = document.createElement('div');
+  live.className = 'stats';
+  live.append(
+    stat('Uptime', duration(info.uptimeSeconds * 1000)),
+    // Load only means something against the core count: 1.0 on one vCPU is a
+    // full machine, on four it is a quarter of one.
+    stat('Load 1 / 5 / 15 min', `${one.toFixed(2)} / ${five.toFixed(2)} / ${fifteen.toFixed(2)}`),
+    stat('Node', info.node),
+  );
+
+  box.replaceChildren(specs, live);
+}
+
+function renderMemory(info: SystemInfo) {
+  const body = el('memory-body');
+  const meta = el('memory-meta');
+  if (!body) return;
+
+  const { memory, swap } = info;
+  const rows = [
+    meter(
+      'RAM',
+      '',
+      memory.usedBytes,
+      memory.totalBytes,
+      `${bytes(memory.usedBytes)} used \u00b7 ${bytes(memory.availableBytes)} available \u00b7 ${bytes(memory.totalBytes)} total`,
+      memory.approximate,
+    ),
+  ];
+  if (swap) {
+    rows.push(
+      meter(
+        'Swap',
+        '',
+        swap.usedBytes,
+        swap.totalBytes,
+        `${bytes(swap.usedBytes)} used \u00b7 ${bytes(swap.totalBytes - swap.usedBytes)} free \u00b7 ${bytes(swap.totalBytes)} total`,
+      ),
+    );
+  }
+  body.replaceChildren(...rows);
+
+  if (meta) {
+    meta.textContent = memory.approximate
+      ? 'approximate: no /proc/meminfo, so page cache counts as used'
+      : swap
+        ? 'available includes reclaimable cache'
+        : 'available includes reclaimable cache \u00b7 no swap configured';
+  }
+}
+
+function renderDisk(info: SystemInfo) {
+  const body = el('disk-body');
+  if (!body) return;
+
+  if (info.volumes.length === 0) {
+    const empty = document.createElement('div');
+    empty.className = 'meter-row hint';
+    empty.textContent = 'No filesystem could be read.';
+    body.replaceChildren(empty);
+    return;
+  }
+
+  body.replaceChildren(
+    ...info.volumes.map((v) => {
+      // Percent is used / (used + available), as df computes it: root's reserve
+      // is space this process can never write, so it is not "remaining".
+      const usable = v.usedBytes + v.availableBytes;
+      const reserved = v.reservedBytes > 0 ? ` \u00b7 ${bytes(v.reservedBytes)} reserved for root` : '';
+      return meter(
+        v.paths[0],
+        v.paths.length > 1 ? `also ${v.paths.slice(1).join(', ')}` : '',
+        v.usedBytes,
+        usable,
+        `${bytes(v.usedBytes)} used \u00b7 ${bytes(v.availableBytes)} available \u00b7 ${bytes(v.totalBytes)} total${reserved}`,
+      );
+    }),
+  );
+}
+
+async function loadSystem() {
+  const button = el<HTMLButtonElement>('system-refresh');
+  if (button) button.disabled = true;
+
+  try {
+    const info = await call<SystemInfo>('/system');
+    setError('system-error', info.errors.length ? info.errors.join('; ') : null);
+    renderSpecs(info);
+    renderMemory(info);
+    renderDisk(info);
+    const meta = el('system-meta');
+    if (meta) meta.textContent = `as of ${new Date().toTimeString().slice(0, 8)}`;
+  } catch (err) {
+    setError('system-error', (err as Error).message);
+  } finally {
+    if (button) button.disabled = false;
+  }
+}
+
+el('system-refresh')?.addEventListener('click', () => void loadSystem());
+
 /**
  * One session read, used for two things: naming the account in the header, and
  * knowing which row is your own so it offers no Delete button. requireAdmin has
@@ -903,6 +1124,7 @@ async function init() {
     loadPm2(),
     loadLogs(),
     loadDeploys(),
+    loadSystem(),
   ]);
 }
 

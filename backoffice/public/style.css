@@ -334,3 +334,26 @@ dialog::backdrop { background: light-dark(rgba(0, 0, 0, 0.32), rgba(0, 0, 0, 0.6
   overflow: auto;
   white-space: pre-wrap;
 }
+
+/* ---- system ---- */
+
+.meters { display: flex; flex-direction: column; }
+.meter-row { display: flex; flex-direction: column; gap: 7px; padding: 12px; border-bottom: 1px solid var(--rule); }
+.meter-row:last-child { border-bottom: 0; }
+.meter-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+
+/* The track is a light step of the fill's own hue, so the state reads across
+   the whole bar rather than only the filled part. */
+.meter {
+  --tone: var(--ok);
+  height: 8px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--tone) 16%, Canvas);
+  overflow: hidden;
+}
+.meter.warn { --tone: var(--warn); }
+.meter.bad  { --tone: var(--danger); }
+.meter.muted { --tone: var(--muted); }
+.meter > i { display: block; height: 100%; border-radius: inherit; background: var(--tone); }
+
+#system-specs .stats + .stats { padding-top: 10px; border-top: 1px solid var(--rule); }

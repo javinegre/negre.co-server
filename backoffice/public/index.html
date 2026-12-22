@@ -24,6 +24,7 @@
     <a href="#apps" data-tab="apps">Apps &amp; APIs</a>
     <a href="#data" data-tab="data">App data</a>
     <a href="#process" data-tab="process">Process</a>
+    <a href="#system" data-tab="system">System</a>
   </nav>
 
   <main>
@@ -223,6 +224,45 @@
             </div>
           </section>
         </div>
+
+      </div>
+    </section>
+    <section data-panel="system" hidden>
+      <div class="stack">
+        <div id="system-error" class="err" role="alert" hidden></div>
+
+        <section>
+          <div class="shead">
+            <h2>Machine</h2>
+            <span class="row">
+              <span class="hint" id="system-meta"></span>
+              <button class="btn sm" type="button" id="system-refresh">Refresh</button>
+            </span>
+          </div>
+          <div class="panel"><div id="system-specs" class="pb">
+            <span class="hint">Loading…</span>
+          </div></div>
+        </section>
+
+        <section>
+          <div class="shead">
+            <h2>Memory</h2>
+            <span class="hint" id="memory-meta"></span>
+          </div>
+          <div class="panel"><div id="memory-body" class="meters">
+            <div class="meter-row hint">Loading…</div>
+          </div></div>
+        </section>
+
+        <section>
+          <div class="shead">
+            <h2>Disk</h2>
+            <span class="hint">filesystems holding <code>/</code>, the repo and <code>data/</code></span>
+          </div>
+          <div class="panel"><div id="disk-body" class="meters">
+            <div class="meter-row hint">Loading…</div>
+          </div></div>
+        </section>
 
       </div>
     </section>

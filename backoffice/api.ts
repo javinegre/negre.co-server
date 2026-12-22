@@ -12,6 +12,7 @@ import {
   startDeploy,
 } from './ops';
 import { requireSameOrigin } from './require-same-origin';
+import { systemInfo } from './system';
 
 export const api: Router = Router();
 
@@ -220,6 +221,13 @@ api.get('/app-data', async (_req, res) => {
     .map((user) => ({ userId: user.id, email: user.email }));
 
   res.json({ store, withoutRow });
+});
+
+/* ---- system ---- */
+
+api.get('/system', async (_req, res) => {
+  // Read-only: node:os, statfs and /proc. Spawns nothing — see system.ts.
+  res.json(await systemInfo());
 });
 
 /* ---- process control ---- */

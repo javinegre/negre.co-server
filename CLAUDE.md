@@ -184,7 +184,8 @@ its own repo and gitignored here.
 ## Backoffice (`/backoffice`)
 
 An admin area for the things that otherwise need an SSH session: who has an
-account, what is deployed where, per-user app state, and the PM2 process.
+account, what is deployed where, per-user app state, the PM2 process, and the
+machine itself (specs, memory, disk).
 
 It lives in this repo rather than as a sibling app under `apps/` for three
 reasons. It needs the auth instance, `data/auth.db` and `req.session`, and
@@ -240,6 +241,16 @@ The only module that spawns anything. The rules are not optional:
   branch and sha, which on a status screen reads as an app sitting at the
   router's commit. Each directory's `--show-toplevel` is compared against
   itself before any ref is trusted.
+
+### System tab (`backoffice/system.ts`)
+
+Specs, memory and disk for the droplet, from `node:os`, `fs.statfs` and
+`/proc/meminfo` — it spawns nothing, so `ops.ts` stays the only module that
+does. Memory is `MemAvailable`, not `os.freemem()`, which counts page cache as
+used; off Linux (a laptop running `yarn dev`) it falls back to `freemem` and the
+page shows that meter as approximate, without a severity verdict. Disk probes
+`/`, the repo and the SQLite directories, de-duplicated by device id, and
+computes usage as df does, excluding root's reserved blocks from "available".
 
 ### Deploys are jobs, not requests
 
